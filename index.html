@@ -141,7 +141,7 @@ mark{background:var(--soft);color:inherit;border-radius:3px;padding:0 1px;font-w
 <div id="toast"></div>
 <script>
 var MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-var APP_VER='v18',APP_BUILD='2026-11-28 12:00';
+var APP_VER='v18',APP_BUILD='2026-11-28 18:00';
 var S={tab:'sum',from:'',to:'',d:null,h:null,k:null,kb:'',km:'harian',kAll:false,ht:'Hutang',token:'',err:'',lim:300,step:300,b:null,bb:'',bErr:'',bv:null,kd:'',kmo:-1,pf:'Semua'};
 try{var pf0=localStorage.getItem('ft_pf');if(pf0==='Pribadi'||pf0==='Usaha')S.pf=pf0}catch(e){}
 var SRC=['Pribadi','Usaha','Kontrakan'];
@@ -969,6 +969,13 @@ function vBud(){
   var h=(S.bErr?'<div class="err">'+esc(S.bErr)+'</div>':'')+'<div class="kt"><b>Budgeting</b><div class="mn"><button class="ib" data-bm="-1" aria-label="Bulan sebelumnya">‹</button><span>'+MONF[m-1]+' '+y+'</span><button class="ib" data-bm="1" aria-label="Bulan berikutnya">›</button></div></div>';
   if(!S.b)return h+(S.bErr?'':'<div class="empty">Memuat budget...</div>');
   var b=bApply(S.b);S.bv=b;
+  var gj=num(b.gaji),gx=b.totalTerpakai+b.totalLain,ga=b.totalBatas;
+  h+='<div class="card"><div class="sp"><span class="lab">Gaji bulan ini</span><button class="ib" id="bGaji">'+(gj>0?'Ubah':'Atur gaji')+'</button></div>';
+  if(gj>0){
+    var gl=gj-ga,gp=bPct(ga,gj),gs=gj-gx,ge=bPct(gx,gj);
+    h+='<b style="font-size:20px">'+money(gj)+'</b><div class="bw"><i class="'+bCls(gp)+'" style="width:'+Math.min(100,gp)+'%"></i></div><div class="bt"><span>Dialokasikan '+money(ga)+' ('+gp+'%)</span><span class="'+(gl<0?'out':'in')+'">'+(gl<0?'Kekurangan '+money(-gl):'Kelebihan '+money(gl))+'</span></div><div class="bt" style="margin-top:6px"><span>Pengeluaran '+money(gx)+' ('+ge+'% dari gaji)</span><span class="'+(gs<0?'out':'')+'">'+(gs<0?'Lewat '+money(-gs):'Sisa '+money(gs))+'</span></div>';
+  }else h+='<div class="lab" style="margin-top:6px">Isi gaji bulanan untuk melihat kelebihan atau kekurangan dari budget yang dialokasikan.</div>';
+  h+='</div>';
   if(b.items.length){
     var tp=bPct(b.totalTerpakai,b.totalBatas);
     h+='<div class="card"><div class="sp"><span class="lab">Total budget terpakai</span><b class="'+(tp>100?'out':'')+'">'+tp+'%</b></div><div class="bw"><i class="'+bCls(tp)+'" style="width:'+Math.min(100,tp)+'%"></i></div><div class="bt"><span>'+money(b.totalTerpakai)+' dari '+money(b.totalBatas)+'</span></div></div>';
@@ -1000,6 +1007,13 @@ function budDetail(it,has){
   h+='</div><button class="btn" id="bd_set">'+(has?'Ubah budget':'Atur budget')+'</button>';
   openSheet(it.kategori,h);
   $('bd_set').onclick=function(){budForm(it.kategori,has?it.batas:0)};
+}
+function gajiForm(){
+  var bb=bbv(),cur=S.bv?num(S.bv.gaji):0;
+  openSheet('Gaji bulanan','<p class="lab">Nominal gaji sebagai patokan budget. Berlaku mulai '+MONF[+bb.slice(5,7)-1]+' '+bb.slice(0,4)+' dan seterusnya sampai diubah lagi; bulan sebelumnya tidak berubah. Tidak dicatat sebagai pemasukan dan tidak mengubah saldo akun.</p><label>Gaji per bulan</label><input class="nom" id="g_n" inputmode="numeric" placeholder="0" value="'+(cur>0?Number(cur).toLocaleString('id-ID'):'')+'"><button class="btn" id="g_ok">Simpan</button>'+(cur>0?'<button class="btn del" id="g_del">Hapus gaji</button>':''));
+  $('g_n').oninput=function(){fmtNom(this)};
+  $('g_ok').onclick=function(){var n=nomVal('g_n');if(n<=0)return ferr('Isi gaji lebih dari 0, atau pakai Hapus gaji.');sendForm(this,'setGaji',{bulan:bb,nominal:n},'Gaji disimpan')};
+  if(cur>0)$('g_del').onclick=function(){confirmBox('Hapus gaji mulai bulan ini?','Hapus').then(function(y){if(y)doW('setGaji',{bulan:bb,nominal:0},'Gaji dihapus')})};
 }
 function budForm(kat,cur){
   var cats=(S.d.categories||[]).filter(function(c){return c.jenis==='Pengeluaran'&&usrKat(c)}),bb=bbv();
@@ -1131,6 +1145,7 @@ $('main').onclick=function(e){
     if(g&&g('data-bi')){if(S.bv)budDetail(S.bv.items[+g('data-bi')],true);return}
     if(g&&g('data-bl')){if(S.bv)budDetail(S.bv.lain[+g('data-bl')],false);return}
     if(el.id==='bAddBud')return budForm('',0);
+    if(el.id==='bGaji')return gajiForm();
     if(el.id==='bAddSub')return subForm();
     if(el.id==='bDelSub')return subDelForm();
     if(el.id==='kPick')return kPicker();
