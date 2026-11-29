@@ -141,7 +141,7 @@ mark{background:var(--soft);color:inherit;border-radius:3px;padding:0 1px;font-w
 <div id="toast"></div>
 <script>
 var MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-var APP_VER='v19',APP_BUILD='2026-11-29 12:00';
+var APP_VER='v19',APP_BUILD='2026-11-29 18:00';
 var S={tab:'sum',from:'',to:'',d:null,h:null,k:null,kb:'',km:'harian',kAll:false,ht:'Hutang',token:'',err:'',lim:300,step:300,b:null,bb:'',bErr:'',bv:null,kd:'',kmo:-1,pf:'Semua'};
 try{var pf0=localStorage.getItem('ft_pf');if(pf0==='Pribadi'||pf0==='Usaha')S.pf=pf0}catch(e){}
 var SRC=['Pribadi','Usaha','Kontrakan'];
@@ -963,6 +963,7 @@ function bApply(b){
   if(c.gajiPerkiraan===undefined){c.gajiPerkiraan=num(c.gaji);c.gajiTransaksi=0;c.gajiCatatan=0;c.gajiSumber=num(c.gaji)>0?'perkiraan':''}
   kPending().forEach(function(t){
     if(String(t.tanggal).slice(0,7)!==c.bulan)return;
+    if(t.sumber==='Usaha'||t.sumber==='Kontrakan')return;
     if(t.jenis==='Pemasukan'){if(isGaji(t)){c.gajiTransaksi+=Number(t.nominal)||0;c.gajiCatatan++}return}
     if(t.jenis!=='Pengeluaran')return;
     var n=Number(t.nominal)||0,s=t.sub_kategori||'',L=c.items.concat(c.lain),it=null,i;
@@ -984,12 +985,15 @@ function vBud(){
   var h=(S.bErr?'<div class="err">'+esc(S.bErr)+'</div>':'')+'<div class="kt"><b>Budgeting</b><div class="mn"><button class="ib" data-bm="-1" aria-label="Bulan sebelumnya">‹</button><span>'+MONF[m-1]+' '+y+'</span><button class="ib" data-bm="1" aria-label="Bulan berikutnya">›</button></div></div>';
   if(!S.b)return h+(S.bErr?'':'<div class="empty">Memuat budget...</div>');
   var b=bApply(S.b);S.bv=b;
-  var gj=num(b.gaji),gx=b.totalTerpakai+b.totalLain,ga=b.totalBatas,gsr=b.gajiSumber||'';
+  var gj=num(b.gaji),gx=b.totalTerpakai+b.totalLain,ga=b.totalBatas,gsr=b.gajiSumber||'',gpi=num(b.piutangDiberikan),gdp=num(b.danaPinjaman);
   var gnote=gsr==='transaksi'?'Dari '+b.gajiCatatan+' catatan pemasukan gaji':(gsr==='perkiraan'?'Perkiraan, belum ada catatan gaji bulan ini':'');
   h+='<div class="card"><div class="sp"><span class="lab">Gaji bulan ini</span><button class="ib" id="bGaji">'+(num(b.gajiPerkiraan)>0?'Ubah':'Atur')+'</button></div>';
   if(gj>0){
-    var gl=gj-ga,gp=bPct(ga,gj),gs=gj-gx,ge=bPct(gx,gj);
-    h+='<b style="font-size:20px">'+money(gj)+'</b>'+(gnote?'<div class="lab" style="margin:2px 0 0">'+gnote+'</div>':'')+'<div class="bw"><i class="'+bCls(gp)+'" style="width:'+Math.min(100,gp)+'%"></i></div><div class="bt"><span>Dialokasikan '+money(ga)+' ('+gp+'%)</span><span class="'+(gl<0?'out':'in')+'">'+(gl<0?'Kekurangan '+money(-gl):'Kelebihan '+money(gl))+'</span></div><div class="bt" style="margin-top:6px"><span>Pengeluaran '+money(gx)+' ('+ge+'% dari gaji)</span><span class="'+(gs<0?'out':'')+'">'+(gs<0?'Lewat '+money(-gs):'Sisa '+money(gs))+'</span></div>';
+    var gl=gj-ga,gp=bPct(ga,gj),gs=gj-gx-gpi,ge=bPct(gx,gj);
+    h+='<b style="font-size:20px">'+money(gj)+'</b>'+(gnote?'<div class="lab" style="margin:2px 0 0">'+gnote+'</div>':'')+'<div class="bw"><i class="'+bCls(gp)+'" style="width:'+Math.min(100,gp)+'%"></i></div><div class="bt"><span>Dialokasikan '+money(ga)+' ('+gp+'%)</span><span class="'+(gl<0?'out':'in')+'">'+(gl<0?'Kekurangan '+money(-gl):'Kelebihan '+money(gl))+'</span></div><div class="bt" style="margin-top:6px"><span>Pengeluaran '+money(gx)+' ('+ge+'% dari gaji)</span></div>'
+      +(gpi>0?'<div class="bt" style="margin-top:6px"><span>Piutang diberikan</span><span>'+money(gpi)+'</span></div>':'')
+      +(gdp>0?'<div class="bt" style="margin-top:6px"><span>Dana pinjaman diterima (bukan gaji)</span><span>'+money(gdp)+'</span></div>':'')
+      +'<div class="bt" style="margin-top:6px"><span>Sisa gaji'+(gpi>0?' (setelah piutang)':'')+'</span><span class="'+(gs<0?'out':'')+'">'+(gs<0?'Lewat '+money(-gs):money(gs))+'</span></div>';
   }else h+='<b style="font-size:20px">Rp 0</b><div class="lab" style="margin-top:6px">Belum ada catatan pemasukan gaji bulan ini. Catat pemasukan dengan kategori atau sub kategori "Gaji", atau isi perkiraan lewat tombol Atur.</div>';
   h+='</div>';
   if(b.items.length){
@@ -1008,7 +1012,7 @@ function vBud(){
     b.lain.forEach(function(it,i){h+='<div class="sp bi" data-bl="'+i+'"><span>'+esc(it.kategori)+'</span><b>'+money(it.terpakai)+'</b></div>'});
     h+='</div>';
   }
-  return h+'<div class="note">Ketuk kategori untuk melihat rincian sub kategori. Budget berlaku tiap bulan sampai diubah, dan perubahan hanya berlaku mulai bulan yang dipilih (bulan sebelumnya tidak berubah). Pengeluaran dihitung dari semua keperluan (Pribadi, Usaha, Kontrakan) pada kategori itu. Pinjaman uang tidak dihitung.</div>';
+  return h+'<div class="note">Ketuk kategori untuk melihat rincian sub kategori. Budget berlaku tiap bulan sampai diubah, dan perubahan hanya berlaku mulai bulan yang dipilih (bulan sebelumnya tidak berubah). Budget hanya menghitung pengeluaran Pribadi dan Umum; Usaha dan Kontrakan tidak ikut. Piutang yang kamu berikan dihitung sebagai pengeluaran di bulan uangnya keluar, dan pinjaman yang kamu terima ditampilkan terpisah (bukan gaji). Pelunasan pinjaman tidak dihitung. Perubahan ini hanya di tab Budgeting.</div>';
 }
 function budDetail(it,has){
   if(!it)return;
