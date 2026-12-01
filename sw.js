@@ -3,7 +3,7 @@
      tunggu maksimal 4 detik; jika offline atau lambat, pakai salinan tersimpan.
    - File lain (ikon, manifest): tampilkan salinan tersimpan, lalu perbarui di belakang layar.
    - Tidak menyentuh permintaan ke server lain (Apps Script). */
-var CACHE='fintrack-20261129180000';
+var CACHE='fintrack-20261201120000';
 var ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 var WAIT=4000;
 self.addEventListener('install',function(e){
